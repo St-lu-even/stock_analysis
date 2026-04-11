@@ -1,0 +1,59 @@
+{
+  "stock_code": "600519",
+  "stock_name": "贵州茅台",
+  "start_date": "20210412",
+  "end_date": "20260411",
+  "sample_count": 1190,
+  "train_size": 952,
+  "test_size": 238,
+  "scaling_strategy": "fit StandardScaler on training split only, then transform test split",
+  "dropped_features": [
+    "High",
+    "Low",
+    "Close",
+    "Amount",
+    "MA5"
+  ],
+  "final_features": [
+    "Open",
+    "Volume",
+    "Amplitude",
+    "MA20",
+    "Volatility",
+    "RSI"
+  ],
+  "classification": {
+    "cv_mean_accuracy": 0.48987341772151904,
+    "test_accuracy": 0.5546218487394958,
+    "test_precision": 0.5,
+    "test_recall": 0.27358490566037735,
+    "test_f1": 0.35365853658536583,
+    "baseline": {
+      "model_name": "LogisticRegression",
+      "cv_mean_accuracy": 0.49873417721518987,
+      "test_accuracy": 0.5630252100840336
+    }
+  },
+  "regression": {
+    "test_r2": 0.6965659941279324,
+    "test_mae": 19.69767460025336,
+    "baseline": {
+      "model_name": "LinearRegression",
+      "test_r2": 0.7094418298094858,
+      "test_mae": 19.05019278863097
+    }
+  },
+  "clustering": {
+    "cluster_features": [
+      "Volatility",
+      "Change_Pct",
+      "Amplitude"
+    ],
+    "cluster_count": 3
+  },
+  "artifacts": {
+    "metrics_file": "C:\\Users\\25138\\project\\stock_analysis\\results\\metrics.json",
+    "dashboard_file": "C:\\Users\\25138\\project\\stock_analysis\\results\\dashboard.png",
+    "dataset_snapshot_file": "C:\\Users\\25138\\project\\stock_analysis\\results\\dataset_snapshot.csv"
+  }
+}
