@@ -44,9 +44,34 @@ KMEANS_CLUSTERS = 3
 KMEANS_RANDOM_STATE = 42
 KMEANS_N_INIT = 10
 CORRELATION_THRESHOLD = 0.95
+
+ELBOW_K_RANGE = range(2, 11)
+
+RF_PARAM_GRID = {
+    'n_estimators': [50, 100, 200],
+    'max_depth': [3, 4, 5, 6],
+    'min_samples_leaf': [10, 20, 30],
+}
+
+RIDGE_PARAM_GRID = {
+    'alpha': [0.1, 1.0, 5.0, 10.0, 50.0, 100.0],
+}
+
+REGRESSION_MODELS = {
+    'LinearRegression': {},
+    'Ridge': {'alpha': 10.0},
+    'Lasso': {'alpha': 0.1},
+    'RandomForestRegressor': {'n_estimators': 100, 'max_depth': 5, 'random_state': 42},
+    'GradientBoostingRegressor': {'n_estimators': 100, 'max_depth': 3, 'random_state': 42},
+}
+
+LEARNING_CURVE_SPLITS = 5
+LEARNING_CURVE_TRAIN_SIZES = [0.2, 0.4, 0.6, 0.8, 1.0]
 RESULTS_DIRNAME = 'results'
 METRICS_FILENAME = 'metrics.json'
 DASHBOARD_FILENAME = 'dashboard.png'
+EDA_DASHBOARD_FILENAME = 'eda_dashboard.png'
+ADVANCED_DASHBOARD_FILENAME = 'advanced_dashboard.png'
 DATASET_SNAPSHOT_FILENAME = 'dataset_snapshot.csv'
 
 

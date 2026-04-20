@@ -19,6 +19,7 @@ stock_analysis/
 │  ├─ cli.py
 │  ├─ config.py
 │  ├─ data_loader.py
+│  ├─ eda.py
 │  ├─ features.py
 │  ├─ models.py
 │  ├─ pipeline.py
@@ -39,55 +40,70 @@ stock_analysis/
 - 使用 `AkShare` 获取 A 股个股前复权日线历史数据
 - 用户输入股票代码、股票名称、起止日期
 
-### 2. 特征工程
+### 2. 探索性数据分析 (EDA)
+- 数据集形状、时间跨度、缺失值统计
+- 各数值特征分布直方图
+- 标准化后的箱线图
+- 收盘价与均线走势图
+- 特征相关性矩阵热力图（下三角）
+
+### 3. 特征工程
 构造以下特征：
-- `MA5`
-- `MA20`
-- `Volatility`
-- `RSI`
+- `MA5`、`MA20`：移动均线
+- `Volatility`：20日收益率波动率
+- `RSI`：14日相对强弱指标
 
 并构造监督学习目标：
 - `Target_Class`：下一日涨跌分类标签
 - `Target_Reg`：下一日收盘价回归目标
 
-### 3. 特征筛选
+### 4. 特征筛选
 - 基于相关系数矩阵
 - 删除绝对相关性大于 `0.95` 的冗余特征
 
-### 4. 分类任务
-- 主模型：`RandomForestClassifier`
+### 5. 分类任务
+- 主模型：`RandomForestClassifier`（通过 `GridSearchCV` 自动调参）
 - 基线模型：`LogisticRegression`
-- 验证：`TimeSeriesSplit`
-- 输出：滚动交叉验证准确率、测试集准确率、Precision、Recall、F1，以及与基线模型的对比结果
+- 验证：`TimeSeriesSplit` 滚动交叉验证
+- 评价指标：准确率、Precision、Recall、F1、**ROC-AUC**
+- 可视化：混淆矩阵、**ROC 曲线**、**学习曲线**
 
-### 5. 回归任务
-- 主模型：`Ridge`
+### 6. 回归任务
+- 主模型：`Ridge`（通过 `GridSearchCV` 自动调参 alpha）
 - 基线模型：`LinearRegression`
-- 输出：测试集 `R²` 与 `MAE`，以及与基线模型的对比结果
+- 评价指标：R²、MAE、**RMSE**、**MAPE**
+- **多模型横向对比**：Linear、Ridge、Lasso、RandomForest、GBDT 五种回归模型
 
-### 6. 聚类任务
+### 7. 聚类任务
 - 模型：`KMeans`
-- 降维展示：`PCA`
-- 输出：市场状态聚类可视化与聚类均值分析
+- **Elbow Method**：遍历 K=2~10，绘制惯性值曲线
+- **聚类质量评估**：`Silhouette Score`、`Calinski-Harabasz Score`
+- 降维展示：`PCA`（含方差解释比输出）
 
-### 7. 方法规范性优化
+### 8. 方法规范性
 - 监督学习特征先按时间顺序切分训练集和测试集
 - 仅使用训练集拟合 `StandardScaler`
 - 再分别变换训练集和测试集
-- 以减少测试集信息泄漏风险
+- 超参数通过 `GridSearchCV` + `TimeSeriesSplit` 搜索，避免手动设定偏差
 
-### 8. 可视化
-生成综合分析图，包括：
-- 价格回归预测图
-- PCA 聚类散点图
-- 特征重要性图
-- 混淆矩阵
-- 聚类均值柱状图
+### 9. 可视化
+生成三张综合分析图：
 
-### 9. 结果保存
+**EDA Dashboard** (`eda_dashboard.png`)：
+- 特征分布直方图、箱线图、价格走势图、相关性热力图
+
+**Main Dashboard** (`dashboard.png`)：
+- 价格回归预测图、PCA 聚类散点图、特征重要性图、混淆矩阵、聚类均值柱状图
+
+**Advanced Dashboard** (`advanced_dashboard.png`)：
+- ROC 曲线、学习曲线、Elbow Method 图、聚类质量指标图、多模型 R² 对比、多模型误差对比
+
+### 10. 结果保存
 运行结束后会自动在 `results/` 目录下生成：
-- `metrics.json`：保存实验指标、样本规模、特征信息、基线对比信息等
-- `dashboard.png`：保存综合可视化图表
+- `metrics.json`：保存实验全部指标（含 EDA、调参结果、多模型对比、聚类评价等）
+- `dashboard.png`：主综合可视化图表
+- `eda_dashboard.png`：EDA 分析图表
+- `advanced_dashboard.png`：高级分析图表
 - `dataset_snapshot.csv`：保存处理后的实验数据快照
 
 ---
@@ -96,13 +112,9 @@ stock_analysis/
 
 建议使用 Python 3.10 或 3.11。
 
-安装依赖：
-
 ```bash
 pip install -r requirements.txt
 ```
-
-如果你之前的虚拟环境依赖冲突较多，建议删除旧 `venv` 后重新创建。
 
 ---
 
@@ -118,32 +130,10 @@ python stock-analysis.py
 - 起始日期，例如 `20200101`
 - 结束日期，例如 `20251231`
 
-运行完成后，程序会：
-- 在终端输出主要指标
-- 输出主模型与基线模型的对比信息
-- 弹出综合可视化窗口
-- 自动在 `results/` 目录下保存结果文件
-
----
-
-## 重构说明
-
-本次重构遵循以下原则：
-
-- **任务不变**：仍然保留分类、回归、聚类三项任务
-- **逻辑优化**：保留原有分析主线，同时提升方法规范性和实验可比性
-- **结果风格不变**：仍然输出相同类型的核心指标和图表
-- **结构升级**：由单文件脚本重构为模块化包结构，便于维护、扩展与答辩展示
-- **结果落盘**：自动保存实验指标、图表和数据快照，便于课程提交与实验记录归档
-
 ---
 
 ## 注意事项
 
 1. 本项目数据依赖在线接口，若抓取失败，通常是网络或数据源连接问题。
 2. 当前训练集/测试集来自同一份历史数据的时间顺序切分。
-3. 本项目适合机器学习课程作业展示；若按严格“大数据平台项目”标准，数据规模仍偏小。
-4. 运行完成后会自动生成：
-   - `results/metrics.json`
-   - `results/dashboard.png`
-   - `results/dataset_snapshot.csv`
+3. GridSearchCV 超参数搜索可能需要几十秒到几分钟，请耐心等待。
