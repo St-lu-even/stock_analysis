@@ -25,8 +25,28 @@ COLUMN_MAPPING = {
 
 RAW_FEATURES = [
     'Open', 'High', 'Low', 'Close', 'Volume', 'Amount',
-    'Amplitude', 'MA5', 'MA20', 'Volatility', 'RSI'
+    'Amplitude', 'Change_Pct', 'MA5', 'MA20', 'Volatility', 'RSI'
 ]
+
+EDA_FEATURES = [
+    'Open', 'High', 'Low', 'Close', 'Volume', 'Amount',
+    'Amplitude', 'Change_Pct', 'MA5', 'MA20', 'Volatility', 'RSI'
+]
+
+DISPLAY_NAME_MAP = {
+    'Open': '开盘价',
+    'High': '最高价',
+    'Low': '最低价',
+    'Close': '收盘价',
+    'Volume': '成交量',
+    'Amount': '成交额',
+    'Amplitude': '振幅',
+    'Change_Pct': '涨跌幅',
+    'MA5': '5日均线',
+    'MA20': '20日均线',
+    'Volatility': '波动率',
+    'RSI': 'RSI',
+}
 
 CLUSTER_FEATURES = ['Volatility', 'Change_Pct', 'Amplitude']
 
@@ -60,7 +80,6 @@ RIDGE_PARAM_GRID = {
 REGRESSION_MODELS = {
     'LinearRegression': {},
     'Ridge': {'alpha': 10.0},
-    'Lasso': {'alpha': 0.1},
     'RandomForestRegressor': {'n_estimators': 100, 'max_depth': 5, 'random_state': 42},
     'GradientBoostingRegressor': {'n_estimators': 100, 'max_depth': 3, 'random_state': 42},
 }
@@ -72,6 +91,7 @@ METRICS_FILENAME = 'metrics.json'
 DASHBOARD_FILENAME = 'dashboard.png'
 EDA_DASHBOARD_FILENAME = 'eda_dashboard.png'
 ADVANCED_DASHBOARD_FILENAME = 'advanced_dashboard.png'
+ABLATION_DASHBOARD_FILENAME = 'ablation_dashboard.png'
 DATASET_SNAPSHOT_FILENAME = 'dataset_snapshot.csv'
 
 

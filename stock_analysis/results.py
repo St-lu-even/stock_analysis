@@ -5,6 +5,7 @@ import pandas as pd
 
 from .config import (
     ADVANCED_DASHBOARD_FILENAME,
+    ABLATION_DASHBOARD_FILENAME,
     DASHBOARD_FILENAME,
     DATASET_SNAPSHOT_FILENAME,
     EDA_DASHBOARD_FILENAME,
@@ -28,6 +29,7 @@ def build_result_paths() -> dict[str, Path]:
         'dashboard_path': results_dir / DASHBOARD_FILENAME,
         'eda_dashboard_path': results_dir / EDA_DASHBOARD_FILENAME,
         'advanced_dashboard_path': results_dir / ADVANCED_DASHBOARD_FILENAME,
+        'ablation_dashboard_path': results_dir / ABLATION_DASHBOARD_FILENAME,
         'dataset_snapshot_path': results_dir / DATASET_SNAPSHOT_FILENAME,
     }
 

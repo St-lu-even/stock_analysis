@@ -15,3 +15,11 @@ def prompt_user_config() -> AppConfig:
         start_date=start_date,
         end_date=end_date,
     )
+
+
+def prompt_data_source_choice() -> str:
+    print("\n" + "=" * 30 + " 数据来源选择 " + "=" * 30)
+    print("1. 使用已有 dataset_snapshot.csv（不通过 akshare）")
+    print("2. 重新通过 akshare 拉取最新数据")
+    choice = input(">> 请选择数据来源 (默认1): ").strip() or "1"
+    return choice

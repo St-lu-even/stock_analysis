@@ -1,11 +1,10 @@
 {
-  "stock_code": "600519",
-  "stock_name": "贵州茅台",
-  "start_date": "20210412",
-  "end_date": "20260411",
-  "sample_count": 1190,
-  "train_size": 952,
-  "test_size": 238,
+  "stock_name": "Stock_",
+  "start_date": "20210423",
+  "end_date": "20260422",
+  "sample_count": 726,
+  "train_size": 580,
+  "test_size": 146,
   "scaling_strategy": "fit StandardScaler on training split only, then transform test split",
   "dropped_features": [
     "High",
@@ -18,29 +17,124 @@
     "Open",
     "Volume",
     "Amplitude",
+    "Change_Pct",
     "MA20",
     "Volatility",
     "RSI"
   ],
+  "eda": {
+    "shape": [
+      747,
+      17
+    ],
+    "date_range": [
+      "2023-02-16",
+      "2026-03-18"
+    ],
+    "numeric_column_count": 17,
+    "missing_total": 0
+  },
   "classification": {
-    "cv_mean_accuracy": 0.48987341772151904,
-    "test_accuracy": 0.5546218487394958,
-    "test_precision": 0.5,
-    "test_recall": 0.27358490566037735,
-    "test_f1": 0.35365853658536583,
+    "best_params": {
+      "max_depth": 3,
+      "min_samples_leaf": 30,
+      "n_estimators": 50
+    },
+    "cv_mean_accuracy": 0.7354166666666666,
+    "test_accuracy": 0.7534246575342466,
+    "test_precision": 0.0,
+    "test_recall": 0.0,
+    "test_f1": 0.0,
+    "test_roc_auc": 0.48484848484848486,
     "baseline": {
       "model_name": "LogisticRegression",
-      "cv_mean_accuracy": 0.49873417721518987,
-      "test_accuracy": 0.5630252100840336
+      "cv_mean_accuracy": 0.6354166666666666,
+      "test_accuracy": 0.7602739726027398
     }
   },
   "regression": {
-    "test_r2": 0.6965659941279324,
-    "test_mae": 19.69767460025336,
+    "model_name": "LinearRegression",
+    "test_r2": 0.7408417189650344,
+    "test_mae": 13.860366305666872,
+    "test_rmse": 19.485610398928962,
+    "test_mape": 0.9687161884204173,
     "baseline": {
-      "model_name": "LinearRegression",
-      "test_r2": 0.7094418298094858,
-      "test_mae": 19.05019278863097
+      "model_name": "Ridge",
+      "cv_mean_r2": 0.8008043354283061,
+      "test_r2": 0.7391151173820376,
+      "test_mae": 13.916122504320702,
+      "test_rmse": 19.55041256295176
+    }
+  },
+  "multi_regression": {
+    "LinearRegression": {
+      "r2": 0.7408417189650344,
+      "mae": 13.860366305666872,
+      "rmse": 19.485610398928962
+    },
+    "Ridge": {
+      "r2": 0.7278112460517446,
+      "mae": 14.32305925838525,
+      "rmse": 19.969470903810546
+    },
+    "RandomForestRegressor": {
+      "r2": 0.6981374366081894,
+      "mae": 15.341185107844,
+      "rmse": 21.029846243308604
+    },
+    "GradientBoostingRegressor": {
+      "r2": 0.7437712462429507,
+      "mae": 14.360600357108698,
+      "rmse": 19.375164644172735
+    }
+  },
+  "ablation": {
+    "full_features": {
+      "features": [
+        "Open",
+        "Volume",
+        "Amplitude",
+        "Change_Pct",
+        "MA20",
+        "Volatility",
+        "RSI"
+      ],
+      "cv_mean_accuracy": 0.71875,
+      "test_accuracy": 0.7534246575342466,
+      "test_precision": 0.0,
+      "test_recall": 0.0,
+      "test_f1": 0.0,
+      "test_roc_auc": 0.4547979797979798
+    },
+    "drop_technical_indicators": {
+      "features": [
+        "Open",
+        "Volume",
+        "Amplitude",
+        "Change_Pct"
+      ],
+      "cv_mean_accuracy": 0.6854166666666666,
+      "test_accuracy": 0.7534246575342466,
+      "test_precision": 0.0,
+      "test_recall": 0.0,
+      "test_f1": 0.0,
+      "test_roc_auc": 0.498989898989899
+    },
+    "drop_volume_amount": {
+      "features": [
+        "Open",
+        "Amplitude",
+        "Change_Pct",
+        "MA20",
+        "Volatility",
+        "RSI"
+      ],
+      "cv_mean_accuracy": 0.7145833333333333,
+      "test_accuracy": 0.7534246575342466,
+      "test_precision": 0.0,
+      "test_recall": 0.0,
+      "test_f1": 0.0,
+      "test_roc_auc": 0.5103535353535353
     }
   },
   "clustering": {
@@ -49,11 +143,78 @@
       "Change_Pct",
       "Amplitude"
     ],
-    "cluster_count": 3
+    "cluster_count": 3,
+    "silhouette_score": 0.5231310823681464,
+    "calinski_harabasz_score": 292.85863066523115,
+    "pca_explained_variance_ratio": [
+      0.5251084260205335,
+      0.3101575730366914
+    ],
+    "elbow_silhouette_scores": [
+      0.6547775176959272,
+      0.5231310823681464,
+      0.4364737640729441,
+      0.40524253125858917,
+      0.30906989462520984,
+      0.3082577935535517,
+      0.2900571265220489,
+      0.27775212959732304,
+      0.28296106760588785
+    ],
+    "elbow_calinski_scores": [
+      314.9464062569321,
+      292.85863066523115,
+      310.4382078628673,
+      363.93210579039373,
+      357.048365757734,
+      344.6773668943037,
+      337.41294641649915,
+      335.81626611467505,
+      327.978653726952
+    ]
+  },
+  "learning_curve": {
+    "train_sizes": [
+      20,
+      40,
+      60,
+      80,
+      100
+    ],
+    "train_scores_mean": [
+      0.65,
+      0.725,
+      0.6666666666666666,
+      0.65,
+      0.67
+    ],
+    "train_scores_std": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "val_scores_mean": [
+      0.7374999999999999,
+      0.7374999999999999,
+      0.7374999999999999,
+      0.7374999999999999,
+      0.7166666666666667
+    ],
+    "val_scores_std": [
+      0.05077524002897475,
+      0.05077524002897475,
+      0.05077524002897475,
+      0.05077524002897475,
+      0.0587041783483557
+    ]
   },
   "artifacts": {
-    "metrics_file": "C:\\Users\\25138\\project\\stock_analysis\\results\\metrics.json",
-    "dashboard_file": "C:\\Users\\25138\\project\\stock_analysis\\results\\dashboard.png",
-    "dataset_snapshot_file": "C:\\Users\\25138\\project\\stock_analysis\\results\\dataset_snapshot.csv"
+    "metrics_file": "C:\\Users\\xuzerhys\\project\\stock_analysis\\results\\metrics.json",
+    "dashboard_file": "C:\\Users\\xuzerhys\\project\\stock_analysis\\results\\dashboard.png",
+    "eda_dashboard_file": "C:\\Users\\xuzerhys\\project\\stock_analysis\\results\\eda_dashboard.png",
+    "advanced_dashboard_file": "C:\\Users\\xuzerhys\\project\\stock_analysis\\results\\advanced_dashboard.png",
+    "dataset_snapshot_file": "C:\\Users\\xuzerhys\\project\\stock_analysis\\results\\dataset_snapshot.csv"
   }
 }

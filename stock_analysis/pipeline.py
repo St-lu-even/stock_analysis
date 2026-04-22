@@ -1,19 +1,33 @@
-from .cli import prompt_user_config
+from pathlib import Path
+
+import pandas as pd
+
+from .cli import prompt_data_source_choice, prompt_user_config
 from .data_loader import fetch_stock_data
 from .eda import compute_eda_summary
 from .features import build_features, prepare_supervised_data, select_features
-from .models import compute_learning_curves, run_classification, run_clustering, run_multi_regression, run_regression
+from .models import compute_learning_curves, run_ablation_study, run_classification, run_clustering, run_multi_regression, run_regression
 from .results import build_result_paths, save_dataset_snapshot, save_metrics
 from .visual_style import setup_chinese_font
-from .visualization import plot_advanced_dashboard, plot_dashboard, plot_eda_dashboard
+from .visualization import plot_ablation_dashboard, plot_advanced_dashboard, plot_dashboard, plot_eda_dashboard
 
 
 def run_pipeline() -> None:
     setup_chinese_font()
     config = prompt_user_config()
     result_paths = build_result_paths()
+    data_source_choice = prompt_data_source_choice()
 
-    df = fetch_stock_data(config)
+    if data_source_choice == '1':
+        snapshot_path = result_paths['dataset_snapshot_path']
+        if not snapshot_path.exists():
+            raise FileNotFoundError(f"未找到已有数据快照: {snapshot_path}")
+        print(f"\n📦 正在读取已有数据快照: {snapshot_path}")
+        df = pd.read_csv(snapshot_path, index_col=0, parse_dates=True)
+        if df.index.name != 'Date':
+            df.index.name = 'Date'
+    else:
+        df = fetch_stock_data(config)
 
     eda_summary = compute_eda_summary(df)
 
@@ -28,11 +42,11 @@ def run_pipeline() -> None:
     classification_result = run_classification(supervised_data)
     regression_result = run_regression(supervised_data)
     multi_reg_result = run_multi_regression(supervised_data)
+    ablation_result = run_ablation_study(supervised_data, final_features)
     clustering_result = run_clustering(df_clean)
     learning_curve_data = compute_learning_curves(supervised_data)
 
     metrics = {
-        'stock_code': config.stock_code,
         'stock_name': config.stock_name,
         'start_date': config.start_date,
         'end_date': config.end_date,
@@ -63,13 +77,14 @@ def run_pipeline() -> None:
             },
         },
         'regression': {
-            'best_alpha': float(regression_result['best_alpha']),
+            'model_name': 'LinearRegression',
             'test_r2': float(regression_result['r2']),
             'test_mae': float(regression_result['mae']),
             'test_rmse': float(regression_result['rmse']),
             'test_mape': float(regression_result['mape']),
             'baseline': {
                 'model_name': regression_result['baseline']['model_name'],
+                'cv_mean_r2': float(regression_result['baseline']['cv_mean_r2']),
                 'test_r2': float(regression_result['baseline']['test_r2']),
                 'test_mae': float(regression_result['baseline']['test_mae']),
                 'test_rmse': float(regression_result['baseline']['test_rmse']),
@@ -79,6 +94,7 @@ def run_pipeline() -> None:
             name: {k: float(v) for k, v in vals.items()}
             for name, vals in multi_reg_result['results'].items()
         },
+        'ablation': ablation_result['results'],
         'clustering': {
             'cluster_features': clustering_result['cluster_features'],
             'cluster_count': int(clustering_result['model'].n_clusters),
@@ -127,13 +143,19 @@ def run_pipeline() -> None:
         learning_curve_data=learning_curve_data,
         clustering_result=clustering_result,
         multi_reg_result=multi_reg_result,
-        supervised_data=supervised_data,
+        _supervised_data=supervised_data,
         save_path=result_paths['advanced_dashboard_path'],
+    )
+
+    plot_ablation_dashboard(
+        ablation_result=ablation_result,
+        save_path=result_paths['ablation_dashboard_path'],
     )
 
     print(f"\n📁 指标已保存: {result_paths['metrics_path']}")
     print(f"🖼️ EDA图表已保存: {result_paths['eda_dashboard_path']}")
     print(f"🖼️ 主图表已保存: {result_paths['dashboard_path']}")
     print(f"🖼️ 高级分析图表已保存: {result_paths['advanced_dashboard_path']}")
+    print(f"🖼️ 消融实验图表已保存: {result_paths['ablation_dashboard_path']}")
     print(f"🗂️ 数据快照已保存: {result_paths['dataset_snapshot_path']}")
     print("\n✅ 全流程分析已执行完毕。")

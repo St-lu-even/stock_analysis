@@ -14,7 +14,8 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
         df['Close'].diff().where(df['Close'].diff() > 0, 0).rolling(14).mean()
         / df['Close'].diff().abs().rolling(14).mean()
     ) * 100
-    df['Target_Class'] = (df['Close'].shift(-1) > df['Close']).astype(int)
+    future_3d_return = df['Close'].shift(-3) / df['Close'] - 1
+    df['Target_Class'] = (future_3d_return > 0.01).astype(int)
     df['Target_Reg'] = df['Close'].shift(-1)
     return df.dropna().copy()
 

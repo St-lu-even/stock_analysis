@@ -3,7 +3,7 @@ import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestClassifier, RandomForestRegressor
-from sklearn.linear_model import Lasso, LinearRegression, LogisticRegression, Ridge
+from sklearn.linear_model import LinearRegression, LogisticRegression, Ridge
 from sklearn.metrics import (
     accuracy_score,
     calinski_harabasz_score,
@@ -38,7 +38,6 @@ from .config import (
 _MODEL_CLASS_MAP = {
     'LinearRegression': LinearRegression,
     'Ridge': Ridge,
-    'Lasso': Lasso,
     'RandomForestRegressor': RandomForestRegressor,
     'GradientBoostingRegressor': GradientBoostingRegressor,
 }
@@ -102,29 +101,19 @@ def run_classification(supervised_data: dict) -> dict:
 
 
 def run_regression(supervised_data: dict) -> dict:
-    print("\n" + "=" * 30 + " 回归预测 (GridSearchCV 调参) " + "=" * 30)
+    print("\n" + "=" * 30 + " 回归预测 (LinearRegression 主模型) " + "=" * 30)
 
-    baseline_reg = LinearRegression()
+    tscv = TimeSeriesSplit(n_splits=TIME_SERIES_SPLITS)
+    baseline_reg = Ridge()
+    baseline_cv = cross_val_score(baseline_reg, supervised_data['X_train'], supervised_data['y_reg_train'], cv=tscv, scoring='r2')
     baseline_reg.fit(supervised_data['X_train'], supervised_data['y_reg_train'])
     baseline_pred = baseline_reg.predict(supervised_data['X_test'])
     baseline_r2 = r2_score(supervised_data['y_reg_test'], baseline_pred)
     baseline_mae = mean_absolute_error(supervised_data['y_reg_test'], baseline_pred)
     baseline_rmse = np.sqrt(mean_squared_error(supervised_data['y_reg_test'], baseline_pred))
 
-    print("🔧 正在进行 Ridge 超参数搜索 (GridSearchCV)...")
-    tscv = TimeSeriesSplit(n_splits=TIME_SERIES_SPLITS)
-    grid_search = GridSearchCV(
-        Ridge(),
-        RIDGE_PARAM_GRID,
-        cv=tscv,
-        scoring='r2',
-        n_jobs=-1,
-    )
-    grid_search.fit(supervised_data['X_train'], supervised_data['y_reg_train'])
-    best_alpha = grid_search.best_params_['alpha']
-    print(f"✅ Ridge 最优 alpha: {best_alpha}")
-
-    reg = grid_search.best_estimator_
+    reg = LinearRegression()
+    reg.fit(supervised_data['X_train'], supervised_data['y_reg_train'])
     y_reg_pred = reg.predict(supervised_data['X_test'])
     r2 = r2_score(supervised_data['y_reg_test'], y_reg_pred)
     mae = mean_absolute_error(supervised_data['y_reg_test'], y_reg_pred)
@@ -133,8 +122,9 @@ def run_regression(supervised_data: dict) -> dict:
     pred_nonzero = y_reg_pred[supervised_data['y_reg_test'] != 0]
     mape = np.mean(np.abs((y_nonzero - pred_nonzero) / y_nonzero)) * 100
 
-    print(f"📘 基线模型(LinearRegression) R²: {baseline_r2:.4f} | MAE: {baseline_mae:.4f}")
-    print(f"🏠 Ridge回归 R²: {r2:.4f} | MAE: {mae:.4f} | RMSE: {rmse:.4f} | MAPE: {mape:.2f}%")
+    print(f"📘 基线模型(Ridge) CV均值: {baseline_cv.mean():.4f}")
+    print(f"📘 基线模型(Ridge) R²: {baseline_r2:.4f} | MAE: {baseline_mae:.4f} | RMSE: {baseline_rmse:.4f}")
+    print(f"🏠 主模型(LinearRegression) R²: {r2:.4f} | MAE: {mae:.4f} | RMSE: {rmse:.4f} | MAPE: {mape:.2f}%")
     return {
         'model': reg,
         'y_pred': y_reg_pred,
@@ -142,9 +132,10 @@ def run_regression(supervised_data: dict) -> dict:
         'mae': mae,
         'rmse': rmse,
         'mape': mape,
-        'best_alpha': best_alpha,
+        'best_alpha': None,
         'baseline': {
-            'model_name': 'LinearRegression',
+            'model_name': 'Ridge',
+            'cv_mean_r2': baseline_cv.mean(),
             'test_r2': baseline_r2,
             'test_mae': baseline_mae,
             'test_rmse': baseline_rmse,
@@ -173,6 +164,54 @@ def run_multi_regression(supervised_data: dict) -> dict:
         print(f"  ✅ {name:<30s} R²: {r2:.4f} | MAE: {mae:.4f} | RMSE: {rmse:.4f}")
 
     return {'results': results, 'predictions': predictions}
+
+
+def run_ablation_study(supervised_data: dict, final_features: list[str]) -> dict:
+    """Run a lightweight ablation study for report-ready comparison."""
+    print("\n" + "=" * 30 + " 消融实验 (Ablation Study) " + "=" * 30)
+    tscv = TimeSeriesSplit(n_splits=TIME_SERIES_SPLITS)
+
+    ablations = {
+        'full_features': final_features,
+        'drop_technical_indicators': [f for f in final_features if f not in {'MA5', 'MA20', 'Volatility', 'RSI'}],
+        'drop_volume_amount': [f for f in final_features if f not in {'Volume', 'Amount'}],
+    }
+
+    results = {}
+    for name, features in ablations.items():
+        if not features:
+            continue
+
+        X_train = supervised_data['X_train_raw'][:, [final_features.index(f) for f in features]]
+        X_test = supervised_data['X_test_raw'][:, [final_features.index(f) for f in features]]
+        scaler = StandardScaler()
+        X_train_scaled = scaler.fit_transform(X_train)
+        X_test_scaled = scaler.transform(X_test)
+
+        clf = RandomForestClassifier(**CLASSIFIER_PARAMS)
+        clf.fit(X_train_scaled, supervised_data['y_cls_train'])
+        y_pred = clf.predict(X_test_scaled)
+        y_proba = clf.predict_proba(X_test_scaled)[:, 1]
+
+        accuracy = accuracy_score(supervised_data['y_cls_test'], y_pred)
+        precision = precision_score(supervised_data['y_cls_test'], y_pred, zero_division=0)
+        recall = recall_score(supervised_data['y_cls_test'], y_pred, zero_division=0)
+        f1 = f1_score(supervised_data['y_cls_test'], y_pred, zero_division=0)
+        roc_auc = roc_auc_score(supervised_data['y_cls_test'], y_proba)
+
+        cv_scores = cross_val_score(clf, X_train_scaled, supervised_data['y_cls_train'], cv=tscv)
+        results[name] = {
+            'features': features,
+            'cv_mean_accuracy': float(cv_scores.mean()),
+            'test_accuracy': float(accuracy),
+            'test_precision': float(precision),
+            'test_recall': float(recall),
+            'test_f1': float(f1),
+            'test_roc_auc': float(roc_auc),
+        }
+        print(f"  ✅ {name:<28s} Acc: {accuracy:.4f} | F1: {f1:.4f} | AUC: {roc_auc:.4f}")
+
+    return {'results': results}
 
 
 def run_clustering(df_clean: pd.DataFrame) -> dict:
